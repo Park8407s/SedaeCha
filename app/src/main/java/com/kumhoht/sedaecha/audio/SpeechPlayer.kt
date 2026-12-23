@@ -29,6 +29,8 @@ enum class VoiceStatus(val label: String) {
     FILES("내장 음성 사용 중");
 
     val usable: Boolean get() = this == AVAILABLE || this == FILES
+    /** 미리 만들어 두지 않은 문장도 읽을 수 있는지 (AI 새 말) */
+    val readsNewText: Boolean get() = this == AVAILABLE
 }
 
 /** 소리를 받는 쪽 (실제 클래스 엔진, 데모 엔진, 주차 중 다시 듣기) */

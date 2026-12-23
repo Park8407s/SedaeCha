@@ -21,6 +21,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- AI 새 말: 주차 중 설정에서 누를 때만 Claude API 에 접속한다 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- TTS 엔진 확인 -->
     <queries>
         <intent>

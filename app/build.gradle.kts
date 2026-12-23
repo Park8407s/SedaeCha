@@ -73,7 +73,11 @@ dependencies {
     implementation(libs.pleos.vehicle)
     implementation(libs.pleos.navihelper)
 
+    // AI 새 말: Claude API 공식 SDK
+    implementation(libs.anthropic.java)
+
     testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
     // 단위 테스트에서 콘텐츠 팩 JSON 을 읽기 위해 (android.jar 의 org.json 은 테스트에서 동작하지 않음)
     testImplementation(libs.org.json)
 }

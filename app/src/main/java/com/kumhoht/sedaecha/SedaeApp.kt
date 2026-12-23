@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.kumhoht.sedaecha.ai.AiWords
+import com.kumhoht.sedaecha.ai.ApiKeyStore
 import com.kumhoht.sedaecha.audio.SentencePlayback
 import com.kumhoht.sedaecha.audio.SpeechPlayer
 import com.kumhoht.sedaecha.core.ClassPlanner
@@ -49,7 +51,11 @@ class SedaeApp : Application() {
     /** 엔진·TTS 는 메인 스레드 */
     val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    lateinit var pack: ContentPack private set
+    private lateinit var _pack: MutableStateFlow<ContentPack>
+    /** 콘텐츠 팩 + AI 새 말. 새 말을 받거나 빼면 바뀐다 */
+    val packFlow: StateFlow<ContentPack> get() = _pack
+    val pack: ContentPack get() = _pack.value
+    lateinit var aiWords: AiWords private set
     lateinit var demoLog: DemoDriveLog private set
     lateinit var planner: ClassPlanner private set
     lateinit var repo: ProgressRepository private set
@@ -120,9 +126,11 @@ class SedaeApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        pack = ContentPack.parse(assets.open(CONTENT_PACK).bufferedReader().use { it.readText() })
+        val basePack = ContentPack.parse(assets.open(CONTENT_PACK).bufferedReader().use { it.readText() })
+        _pack = MutableStateFlow(basePack)
+        aiWords = AiWords(filesDir, basePack, ApiKeyStore(prefs), io, onChanged = { _pack.value = basePack.withAiWords(it) })
         demoLog = DemoDriveLog.parse(assets.open(DEMO_LOG).bufferedReader().use { it.readText() })
-        planner = ClassPlanner(pack)
+        planner = ClassPlanner({ pack }, canSpeak = { !it.ai || speech.status.value.readsNewText })
         repo = ProgressRepository(SedaeDatabase.create(this), prefs)
         _demoMode.value = prefs.getBoolean("demoMode", BuildConfig.DEMO_ENABLED)
         _speechRate.value = prefs.getFloat("speechRate", pack.tts.speechRate)

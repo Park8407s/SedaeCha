@@ -35,6 +35,7 @@ import com.kumhoht.sedaecha.core.WordMode
 import com.kumhoht.sedaecha.data.ClassLogEntity
 import com.kumhoht.sedaecha.data.LearnedWordEntity
 import com.kumhoht.sedaecha.service.ClassService
+import com.kumhoht.sedaecha.ui.screens.AiActions
 import com.kumhoht.sedaecha.ui.screens.ArrivalScreen
 import com.kumhoht.sedaecha.ui.screens.BookEntry
 import com.kumhoht.sedaecha.ui.screens.BookScreen
@@ -137,6 +138,8 @@ class MainActivity : ComponentActivity() {
         val playingKey by app.playingKey.collectAsState()
         val rate by app.speechRate.collectAsState()
         val arrival by app.arrival.collectAsState()
+        val pack by app.packFlow.collectAsState()
+        val ai by app.aiWords.state.collectAsState()
         val km = distance?.km ?: 0.0
 
         when (screen) {
@@ -144,7 +147,7 @@ class MainActivity : ComponentActivity() {
                 // 미리 보기 편성: 출발할 때와 같은 입력으로 계산 (1분마다 시간대 갱신)
                 var minute by remember { mutableStateOf(System.currentTimeMillis() / 60_000) }
                 LaunchedEffect(Unit) { while (true) { delay(30_000); minute = System.currentTimeMillis() / 60_000 } }
-                val plan = remember(learned, km, demoMode, direction, minute) {
+                val plan = remember(learned, km, demoMode, direction, minute, pack, voice) {
                     app.planner.plan(app.repo.snapshot.copy(distanceKm = km), direction, app.rules, System.currentTimeMillis())
                 }
                 val last = lastClass?.let { lastClassUi(it) }
@@ -211,6 +214,15 @@ class MainActivity : ComponentActivity() {
                     else app.playSentences(PREVIEW, listOf(app.pack.templates.intro.first(), app.pack.items.first().sentences.first()))
                 },
                 voice = voice,
+                ai = ai, playingKey = playingKey,
+                aiActions = AiActions(
+                    onSaveKey = app.aiWords::saveKey, onClearKey = app.aiWords::clearKey, onUpdate = app.aiWords::update,
+                    onPlay = { w ->
+                        val key = "word:${w.id}"
+                        if (playingKey == key) app.stopPlayback() else app.playSentences(key, w.sentences)
+                    },
+                    onRemove = { w -> if (playingKey == "word:${w.id}") app.stopPlayback(); app.aiWords.remove(w.id) },
+                ),
                 onInstallVoice = { runCatching { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
                 onRecheckVoice = { app.speech.recheck() },
                 learnedCount = learned.size, km = km,

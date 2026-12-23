@@ -54,10 +54,17 @@ data class ClassPlan(
 /**
  * Class Scheduler 의 편성 부분 (개발 명세 4).
  * - 말 개수: 예상 주행 시간 T 기준 (Rules.wordCount)
- * - 고르는 순서: ① 남은 말 ② 안 배운 말 (쉬움→보통→어려움, 같은 난이도면 세대 격차 큰 말 먼저) ③ 다시 듣기 → 오래전에 배운 말
+ * - 고르는 순서: ① 남은 말 ② 안 배운 말 (AI 새 말 먼저, 그다음 쉬움→보통→어려움, 같은 난이도면 세대 격차 큰 말 먼저) ③ 다시 듣기 → 오래전에 배운 말
  * - 배치: 첫 말은 인트로 바로 뒤, 말 i 는 인트로 끝 + (i−1)×(T÷N)
  */
-class ClassPlanner(private val pack: ContentPack) {
+class ClassPlanner(
+    private val packOf: () -> ContentPack,
+    /** 지금 소리로 읽을 수 있는 말인지 (AI 새 말은 기기 TTS 가 있어야 한다) */
+    private val canSpeak: (WordItem) -> Boolean = { true },
+) {
+    constructor(pack: ContentPack) : this({ pack })
+
+    private val pack: ContentPack get() = packOf()
 
     fun plan(input: PlannerInput, direction: Direction, rules: Rules, wallNow: Long): ClassPlan {
         val cal = Calendar.getInstance().apply { timeInMillis = wallNow }
@@ -88,12 +95,13 @@ class ClassPlanner(private val pack: ContentPack) {
 
     /** 고르는 순서대로 n 개. 섞어서 듣기는 요즘말·그때말을 번갈아 (그때말 차례에 짝이 없으면 요즘말) */
     private fun choose(input: PlannerInput, direction: Direction, open: Set<String>, n: Int): List<Pair<WordItem, WordMode>> {
-        val usable = pack.items.filter { it.theme in open && (direction != Direction.THEN || it.thenMode != null) }
+        val usable = pack.items.filter { canSpeak(it) && it.theme in open && (direction != Direction.THEN || it.thenMode != null) }
         val usableIds = usable.associateBy { it.id }
         val order = ArrayList<WordItem>()
         fun add(w: WordItem) { if (order.none { it.id == w.id }) order += w }
 
         input.carryOver.mapNotNull { usableIds[it] }.forEach(::add)
+        usable.filter { it.ai && it.id !in input.learned }.forEach(::add)
         usable.filter { it.id !in input.learned }
             .sortedWith(compareBy<WordItem>({ it.levelRank }, { -(it.gapPoints ?: -1.0) }, { if (it.gapNote.isBlank()) 1 else 0 }, { it.id }))
             .forEach(::add)
@@ -118,6 +126,7 @@ class ClassPlanner(private val pack: ContentPack) {
         return input.learned.values
             .sortedWith(compareBy<LearnedInfo>({ if (it.replay) 0 else 1 }, { -it.lastHeardAt }))
             .mapNotNull { pack.word(it.wordId) }
+            .filter(canSpeak)
             .take(5)
             .map { PlannedWord(it, it.modeOrNow(mode), 0) }
     }

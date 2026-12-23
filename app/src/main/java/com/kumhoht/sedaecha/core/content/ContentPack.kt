@@ -33,6 +33,9 @@ data class WordItem(
     val quiz: Quiz,
     val sentences: List<String>,
     val thenMode: ThenMode?,
+    /** AI 가 찾아온 말 (내장 음성이 없어 기기 TTS 가 있어야 들려줄 수 있다) */
+    val ai: Boolean = false,
+    val sourceTitle: String = "",
 ) {
     val hasPair: Boolean get() = pair.isNotBlank()
 
@@ -80,10 +83,14 @@ data class ContentPack(
     val cultureCards: List<CultureCard>,
     val templates: Templates,
     val tts: TtsConfig,
+    /** 싣지 않기로 한 말 (AI 새 말에서도 뺀다) */
+    val excludedWords: List<String> = emptyList(),
 ) {
     private val byId = items.associateBy { it.id }
     fun word(id: String): WordItem? = byId[id]
     fun wordByName(word: String): WordItem? = items.firstOrNull { it.word == word }
+    /** AI 새 말을 더한 팩 (전에 더한 새 말은 바꾼다) */
+    fun withAiWords(words: List<WordItem>): ContentPack = copy(items = items.filter { !it.ai } + words)
     fun card(id: String): CultureCard? = cultureCards.firstOrNull { it.id == id }
 
     /** 출발 시각(시·분) → 출근길 / 퇴근길 / 운전길 */
@@ -106,7 +113,7 @@ data class ContentPack(
     }
 
     companion object {
-        /** 수록(status = 수록)된 말만 읽는다. 제외 목록은 앱에서 쓰지 않는다. */
+        /** 수록(status = 수록)된 말만 읽는다. 제외 목록은 AI 새 말을 거를 때만 쓴다. */
         fun parse(json: String): ContentPack {
             val root = JSONObject(json)
             val items = root.getJSONArray("items").objects()
@@ -141,10 +148,11 @@ data class ContentPack(
                     pitch = tts?.optDouble("pitch", 1.0)?.toFloat() ?: 1f,
                     sentenceGapMs = tts?.optLong("sentence_gap_ms", 400) ?: 400,
                 ),
+                excludedWords = root.optJSONArray("excluded")?.objects().orEmpty().map { it.getString("word") },
             )
         }
 
-        private fun parseItem(o: JSONObject): WordItem {
+        fun parseItem(o: JSONObject): WordItem {
             val then = o.optJSONObject("then_mode")?.let { ThenMode(it.getJSONArray("voice_sentences").strings(), parseQuiz(it.getJSONObject("quiz"))) }
             return WordItem(
                 id = o.getString("id"),
@@ -162,6 +170,8 @@ data class ContentPack(
                 quiz = parseQuiz(o.getJSONObject("quiz")),
                 sentences = o.getJSONArray("voice_sentences").strings(),
                 thenMode = then,
+                ai = o.optBoolean("ai"),
+                sourceTitle = o.optString("source_title"),
             )
         }
 

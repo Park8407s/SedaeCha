@@ -15,6 +15,8 @@ pleosNaviHelper = "3.0.5"
 ksp = "2.3.13"
 room = "2.7.2"
 orgJson = "20250517"
+anthropic = "3.27.0"
+okhttp = "4.12.0"           # Claude SDK 가 쓰는 버전 (테스트용 가짜 서버)
 
 [libraries]
 pleos-vehicle = { group = "ai.pleos.playground", name = "Vehicle", version.ref = "pleosVehicle" }
@@ -35,6 +37,8 @@ androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = 
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
+anthropic-java = { group = "com.anthropic", name = "anthropic-java", version.ref = "anthropic" }
+okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

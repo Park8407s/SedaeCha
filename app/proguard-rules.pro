@@ -10,3 +10,6 @@
 
 # 크래시 로그를 읽을 수 있게 줄 번호 유지
 -keepattributes SourceFile,LineNumberTable
+
+# Claude SDK 가 끌어오는 OpenTelemetry 의 컴파일 전용 주석 (실행에는 쓰지 않음)
+-dontwarn com.google.auto.value.AutoValue

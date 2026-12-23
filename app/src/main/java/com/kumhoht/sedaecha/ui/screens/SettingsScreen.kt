@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kumhoht.sedaecha.ai.AiWordsState
 import com.kumhoht.sedaecha.audio.VoiceStatus
 import com.kumhoht.sedaecha.core.Rules
 import com.kumhoht.sedaecha.ui.components.ChoiceButton
@@ -39,6 +40,9 @@ fun SettingsScreen(
     previewing: Boolean,
     onPreview: () -> Unit,
     voice: VoiceStatus,
+    ai: AiWordsState,
+    aiActions: AiActions,
+    playingKey: String?,
     onInstallVoice: () -> Unit,
     onRecheckVoice: () -> Unit,
     learnedCount: Int,
@@ -114,6 +118,7 @@ fun SettingsScreen(
                 }
             }
         }
+        AiWordsCard(ai, aiActions, voice, playingKey)
     }
 
     if (confirmReset) ConfirmDialog(
